@@ -1,0 +1,17 @@
+#board, .row {
+    display: flex;
+    gap: 4px;
+}
+
+#board {
+    flex-direction: column;
+}
+
+.square {
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    width: 2rem;
+    height: 2rem;
+    border: 1px solid;
+}
