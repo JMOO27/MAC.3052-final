@@ -57,6 +57,17 @@ function initializeKeyboard() {
 
 function initializeBoard() {
     const squaresPerRow = wordSolution.length;
+    const hintCount = squaresPerRow < 2 ? 0 : Math.max(1, Math.floor(squaresPerRow / 3));
+    const hintIndices = new Set();
+
+    // Pick columns once so every row starts with the same hints.
+    const available = [];
+    for (let i = 0; i < squaresPerRow; i++) available.push(i);
+    for (let i = 0; i < hintCount; i++) {
+        const pick = Math.floor(Math.random() * available.length);
+        hintIndices.add(available[pick]);
+        available.splice(pick, 1);
+    }
 
     for (let i = 0; i < rowCount; i++) {
         const row = [];
@@ -64,10 +75,14 @@ function initializeBoard() {
         rowElement.className = "row";
 
         for (let j = 0; j < squaresPerRow; j++) {
-            row.push(new Map([[null, "EMPTY"]]));
-
             const box = document.createElement("div");
             box.className = "square";
+            if (hintIndices.has(j)) {
+                row.push(new Map([[wordSolution[j], "HINT"]]));
+                box.textContent = wordSolution[j];
+            } else {
+                row.push(new Map([[null, "EMPTY"]]));
+            }
             rowElement.appendChild(box);
         }
 
@@ -81,12 +96,10 @@ function renderSquareCharacter(index) {
     board.children[currentRow].children[index].textContent = letter ?? "";
 }
 
-function revealVisualRowScore() {
-    const row = rows[currentRow];
+function revealVisualRowScore(wordScore) {
     const boxes = board.children[currentRow].children;
-    for (let i = 0; i < row.length; i++) {
-        const [state] = row[i].values();
-        boxes[i].style.backgroundColor = state.toLowerCase();
+    for (let i = 0; i < wordScore.length; i++) {
+        boxes[i].style.backgroundColor = wordScore[i].toLowerCase();
     }
 }
 
@@ -128,25 +141,25 @@ function handleKey(event) {
     }
 
     const row = rows[currentRow];
-    const firstEmpty = firstEmptySquare();
-    const full = firstEmpty === -1;
 
     if (event.key === "Enter") {
         // Submit the guess without also clicking the focused letter button.
         if (keyboard.contains(event.target)) event.preventDefault();
-        if (!full) return;
+        if (firstEmptySquare() !== -1) return;
 
         const wordScore = checkWordSolution(row, wordSolution);
         updateSquareStates(currentRow, wordScore);
-        revealVisualRowScore();
+        revealVisualRowScore(wordScore);
         updateKeyboardState();
         if (!checkWinState(wordScore)) currentRow++;
     } else if (event.key === "Backspace" || event.key === "Delete") {
-        // Letters always fill from the left, so there are no gaps.
-        const lastFilled = full ? row.length - 1 : firstEmpty - 1;
-        if (lastFilled >= 0) {
-            updateSquare(currentRow, lastFilled, null);
-            renderSquareCharacter(lastFilled);
+        for (let i = row.length - 1; i >= 0; i--) {
+            const [state] = row[i].values();
+            if (state !== "FILLED") continue;
+
+            updateSquare(currentRow, i, null);
+            renderSquareCharacter(i);
+            break;
         }
     }
 }
