@@ -5,6 +5,11 @@ let wordSolution = null;
 let rowCount = 0;
 let currentRow = 0;
 const greyLetters = new Set();
+const timer = document.getElementById("timer");
+const timerDuration = 60;
+let timeRemaining;
+let timerInterval = null;
+
 const board = document.getElementById("board");
 const keyboard = document.getElementById("keyboard");
 const gameMessage = document.getElementById("game-message");
@@ -13,7 +18,29 @@ const replayButton = document.getElementById("replay");
 const winMessage = "Congrats on your win!";
 const LoseMessage = "Boo-hoo, you lose!";
 
+function startTimer() {
+    timeRemaining = timerDuration;
+    timer.textContent = `Timer: ${timeRemaining}`;
+    timerInterval = setInterval(updateTimer, 1000);
+}
+
+function updateTimer() {
+    timeRemaining--;
+    // Zero is still playable until the next tick.
+    if (timeRemaining < 0) {
+        renderGameStateMessage(LoseMessage, false);
+        return;
+    }
+    timer.textContent = `Timer: ${timeRemaining}`;
+}
+
+function stopTimer() {
+    clearInterval(timerInterval);
+    timerInterval = null;
+}
+
 function cleanGameState() {
+    stopTimer();
     board.replaceChildren();
     rows.length = 0;
     currentRow = 0;
@@ -36,6 +63,7 @@ function createGame() {
     wordSolution = generateWord();
     rowCount = Math.floor(Math.random() * 3) + 4;
     initializeBoard();
+    startTimer();
 }
 
 function initializeKeyboard() {
@@ -177,6 +205,7 @@ function checkWinState(wordScore) {
 }
 
 function renderGameStateMessage(message, won) {
+    stopTimer();
     board.dataset.result = won ? "win" : "loss";
     keyboard.disabled = true;
     gameMessage.textContent = message;
