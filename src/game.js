@@ -1,12 +1,35 @@
-import { wordSolution, checkWordSolution } from "./word.js";
+import { generateWord, checkWordSolution } from "./word.js";
 import { rows, updateSquare, updateSquareStates } from "./gameObjects.js";
 
-const rowCount = 6;
+let wordSolution = null;
+let rowCount = 0;
 let currentRow = 0;
 const board = document.getElementById("board");
+const gameMessage = document.getElementById("game-message");
+const replayButton = document.getElementById("replay");
 
 const winMessage = "Congrats on your win!";
 const LoseMessage = "Boo-hoo, you lose!";
+
+function cleanGameState() {
+    board.replaceChildren();
+    rows.length = 0;
+    currentRow = 0;
+    rowCount = 0;
+    wordSolution = null;
+
+    board.removeAttribute("data-result");
+    gameMessage.textContent = "";
+    replayButton.hidden = true;
+}
+
+function createGame() {
+    cleanGameState();
+    wordSolution = generateWord();
+    rowCount = Math.floor(Math.random() * 3) + 4;
+    initializeBoard();
+    document.addEventListener("keydown", handleKey);
+}
 
 function initializeBoard() {
     const squaresPerRow = wordSolution.length;
@@ -53,7 +76,7 @@ function handleKey(event) {
     if (event.key === "Enter") {
         if (!full) return;
 
-        const wordScore = checkWordSolution(row);
+        const wordScore = checkWordSolution(row, wordSolution);
         updateSquareStates(currentRow, wordScore);
         revealVisualRowScore();
         if (checkWinState(wordScore)) {
@@ -88,8 +111,9 @@ function checkWinState(wordScore) {
 
 function renderGameStateMessage(message, won) {
     board.dataset.result = won ? "win" : "loss";
-    document.getElementById("game-message").textContent = message;
+    gameMessage.textContent = message;
+    replayButton.hidden = false;
 }
 
-initializeBoard();
-document.addEventListener("keydown", handleKey);
+replayButton.addEventListener("click", createGame);
+createGame();

@@ -31,11 +31,15 @@ main {
     background-color: rgba(128, 128, 128, 0.5);
 }
 
-#game-message {
+#game-result {
     position: absolute;
     top: 100%;
     margin-top: 1rem;
     text-align: center;
+}
+
+#replay {
+    margin-top: 0.5rem;
 }
 
 .square {

@@ -1,20 +1,20 @@
-export const wordSolution = await generateWord();
+// Load the bank once so each replay can pick a word immediately.
+const response = await fetch("../word_bank/popular.txt");
+if (!response.ok) {
+    throw new Error(`Could not load the word bank: ${response.status}`);
+}
 
-async function generateWord() {
-    const response = await fetch("../word_bank/popular.txt");
-    if (!response.ok) {
-        throw new Error(`Could not load the word bank: ${response.status}`);
-    }
+const text = await response.text();
+const words = text.trimEnd().split(/\r?\n/);
 
-    const text = await response.text();
-    const words = text.trimEnd().split(/\r?\n/);
+export function generateWord() {
     const lineNumber = Math.floor(Math.random() * words.length) + 1;
 
     console.log(`The word solution is: ${words[lineNumber - 1]}`);
     return words[lineNumber - 1].toUpperCase();
 }
 
-export function checkWordSolution(row) {
+export function checkWordSolution(row, wordSolution) {
     const wordScore = [];
     let userSolution = "";
 
