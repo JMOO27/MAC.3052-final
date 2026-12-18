@@ -1,5 +1,5 @@
 // Load the bank once so each replay can pick a word immediately.
-const response = await fetch("../word_bank/popular.txt");
+const response = await fetch(new URL("../word_bank/popular.txt", import.meta.url));
 if (!response.ok) {
     throw new Error(`Could not load the word bank: ${response.status}`);
 }
