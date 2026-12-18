@@ -5,6 +5,7 @@ let wordSolution = null;
 let rowCount = 0;
 let currentRow = 0;
 const board = document.getElementById("board");
+const keyboard = document.getElementById("keyboard");
 const gameMessage = document.getElementById("game-message");
 const replayButton = document.getElementById("replay");
 
@@ -19,6 +20,7 @@ function cleanGameState() {
     wordSolution = null;
 
     board.removeAttribute("data-result");
+    keyboard.disabled = false;
     gameMessage.textContent = "";
     replayButton.hidden = true;
 }
@@ -28,7 +30,23 @@ function createGame() {
     wordSolution = generateWord();
     rowCount = Math.floor(Math.random() * 3) + 4;
     initializeBoard();
-    document.addEventListener("keydown", handleKey);
+}
+
+function initializeKeyboard() {
+    for (const letters of ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"]) {
+        const row = document.createElement("div");
+        row.className = "row";
+
+        for (const letter of letters) {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.textContent = letter;
+            button.addEventListener("click", () => enterLetter(letter));
+            row.appendChild(button);
+        }
+
+        keyboard.appendChild(row);
+    }
 }
 
 function initializeBoard() {
@@ -66,24 +84,39 @@ function revealVisualRowScore() {
     }
 }
 
+function firstEmptySquare() {
+    return rows[currentRow].findIndex(square => square.get(null) === "EMPTY");
+}
+
+function enterLetter(letter) {
+    const index = firstEmptySquare();
+    if (index === -1) return;
+
+    updateSquare(currentRow, index, letter.toUpperCase());
+    renderSquareCharacter(index);
+}
+
 function handleKey(event) {
-    if (event.ctrlKey || event.altKey || event.metaKey) return;
+    if (keyboard.disabled || event.ctrlKey || event.altKey || event.metaKey) return;
+
+    if (/^[A-Za-z]$/.test(event.key)) {
+        enterLetter(event.key);
+        return;
+    }
 
     const row = rows[currentRow];
-    const firstEmpty = row.findIndex(square => square.get(null) === "EMPTY");
+    const firstEmpty = firstEmptySquare();
     const full = firstEmpty === -1;
 
     if (event.key === "Enter") {
+        // Submit the guess without also clicking the focused letter button.
+        if (keyboard.contains(event.target)) event.preventDefault();
         if (!full) return;
 
         const wordScore = checkWordSolution(row, wordSolution);
         updateSquareStates(currentRow, wordScore);
         revealVisualRowScore();
-        if (checkWinState(wordScore)) {
-            document.removeEventListener("keydown", handleKey);
-        } else {
-            currentRow++;
-        }
+        if (!checkWinState(wordScore)) currentRow++;
     } else if (event.key === "Backspace" || event.key === "Delete") {
         // Letters always fill from the left, so there are no gaps.
         const lastFilled = full ? row.length - 1 : firstEmpty - 1;
@@ -91,9 +124,6 @@ function handleKey(event) {
             updateSquare(currentRow, lastFilled, null);
             renderSquareCharacter(lastFilled);
         }
-    } else if (!full && /^[A-Za-z]$/.test(event.key)) {
-        updateSquare(currentRow, firstEmpty, event.key.toUpperCase());
-        renderSquareCharacter(firstEmpty);
     }
 }
 
@@ -111,9 +141,12 @@ function checkWinState(wordScore) {
 
 function renderGameStateMessage(message, won) {
     board.dataset.result = won ? "win" : "loss";
+    keyboard.disabled = true;
     gameMessage.textContent = message;
     replayButton.hidden = false;
 }
 
+initializeKeyboard();
+document.addEventListener("keydown", handleKey);
 replayButton.addEventListener("click", createGame);
 createGame();
