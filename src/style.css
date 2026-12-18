@@ -54,7 +54,12 @@ main {
     cursor: default;
 }
 
-#board[data-result]::after {
+#keyboard button.grey {
+    position: relative;
+    cursor: not-allowed;
+}
+
+#board[data-result]::after, #keyboard button.grey::after {
     content: "";
     position: absolute;
     inset: 0;

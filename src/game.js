@@ -4,6 +4,7 @@ import { rows, updateSquare, updateSquareStates } from "./gameObjects.js";
 let wordSolution = null;
 let rowCount = 0;
 let currentRow = 0;
+const greyLetters = new Set();
 const board = document.getElementById("board");
 const keyboard = document.getElementById("keyboard");
 const gameMessage = document.getElementById("game-message");
@@ -20,6 +21,11 @@ function cleanGameState() {
     wordSolution = null;
 
     board.removeAttribute("data-result");
+    greyLetters.clear();
+    for (const button of keyboard.querySelectorAll("button.grey")) {
+        button.classList.remove("grey");
+        button.removeAttribute("aria-disabled");
+    }
     keyboard.disabled = false;
     gameMessage.textContent = "";
     replayButton.hidden = true;
@@ -84,15 +90,32 @@ function revealVisualRowScore() {
     }
 }
 
+function updateKeyboardState() {
+    for (const square of rows[currentRow]) {
+        const [letter] = square.keys();
+        if (square.get(letter) === "GREY") greyLetters.add(letter);
+    }
+
+    for (const button of keyboard.querySelectorAll("button")) {
+        if (greyLetters.has(button.textContent)) {
+            button.classList.add("grey");
+            button.setAttribute("aria-disabled", "true");
+        }
+    }
+}
+
 function firstEmptySquare() {
     return rows[currentRow].findIndex(square => square.get(null) === "EMPTY");
 }
 
 function enterLetter(letter) {
+    letter = letter.toUpperCase();
+    if (greyLetters.has(letter)) return;
+
     const index = firstEmptySquare();
     if (index === -1) return;
 
-    updateSquare(currentRow, index, letter.toUpperCase());
+    updateSquare(currentRow, index, letter);
     renderSquareCharacter(index);
 }
 
@@ -116,6 +139,7 @@ function handleKey(event) {
         const wordScore = checkWordSolution(row, wordSolution);
         updateSquareStates(currentRow, wordScore);
         revealVisualRowScore();
+        updateKeyboardState();
         if (!checkWinState(wordScore)) currentRow++;
     } else if (event.key === "Backspace" || event.key === "Delete") {
         // Letters always fill from the left, so there are no gaps.
