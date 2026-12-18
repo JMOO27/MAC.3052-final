@@ -1,3 +1,18 @@
+body {
+    display: flex;
+    align-items: center;
+    min-height: 100vh;
+    margin: 0;
+}
+
+main {
+    display: flex;
+    justify-content: center;
+    position: relative;
+    width: 100%;
+    min-width: 0;
+}
+
 #board, .row {
     display: flex;
     gap: 4px;
@@ -5,6 +20,22 @@
 
 #board {
     flex-direction: column;
+    position: relative;
+    min-width: 0;
+}
+
+#board[data-result]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-color: rgba(128, 128, 128, 0.5);
+}
+
+#game-message {
+    position: absolute;
+    top: 100%;
+    margin-top: 1rem;
+    text-align: center;
 }
 
 .square {
@@ -12,6 +43,7 @@
     place-items: center;
     box-sizing: border-box;
     width: 2rem;
+    min-width: 0;
     height: 2rem;
     border: 1px solid;
 }

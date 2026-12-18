@@ -5,6 +5,9 @@ const rowCount = 6;
 let currentRow = 0;
 const board = document.getElementById("board");
 
+const winMessage = "Congrats on your win!";
+const LoseMessage = "Boo-hoo, you lose!";
+
 function initializeBoard() {
     const squaresPerRow = wordSolution.length;
 
@@ -53,11 +56,10 @@ function handleKey(event) {
         const wordScore = checkWordSolution(row);
         updateSquareStates(currentRow, wordScore);
         revealVisualRowScore();
-
-        if (currentRow + 1 < rows.length) {
-            currentRow++;
-        } else {
+        if (checkWinState(wordScore)) {
             document.removeEventListener("keydown", handleKey);
+        } else {
+            currentRow++;
         }
     } else if (event.key === "Backspace" || event.key === "Delete") {
         // Letters always fill from the left, so there are no gaps.
@@ -70,6 +72,23 @@ function handleKey(event) {
         updateSquare(currentRow, firstEmpty, event.key.toUpperCase());
         renderSquareCharacter(firstEmpty);
     }
+}
+
+function checkWinState(wordScore) {
+    if (wordScore.every(state => state === "GREEN")) {
+        renderGameStateMessage(winMessage, true);
+    } else if (currentRow + 1 === rowCount) {
+        renderGameStateMessage(LoseMessage, false);
+    } else {
+        return false;
+    }
+
+    return true;
+}
+
+function renderGameStateMessage(message, won) {
+    board.dataset.result = won ? "win" : "loss";
+    document.getElementById("game-message").textContent = message;
 }
 
 initializeBoard();
