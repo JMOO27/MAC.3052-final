@@ -8,7 +8,7 @@ const greyLetters = new Set();
 const timer = document.getElementById("timer");
 const timerDuration = 60;
 const timeReduction = 5;
-const minimumDuration = 20;
+const minimumDuration = 5;
 let puzzleDuration = timerDuration;
 let timeRemaining;
 let timerInterval = null;
