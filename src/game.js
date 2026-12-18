@@ -7,19 +7,47 @@ let currentRow = 0;
 const greyLetters = new Set();
 const timer = document.getElementById("timer");
 const timerDuration = 60;
+const timeReduction = 5;
+const minimumDuration = 20;
+let puzzleDuration = timerDuration;
 let timeRemaining;
 let timerInterval = null;
+let streak = 0;
+let blurbTimeout = null;
 
 const board = document.getElementById("board");
 const keyboard = document.getElementById("keyboard");
+const streakDisplay = document.getElementById("streak");
 const gameMessage = document.getElementById("game-message");
 const replayButton = document.getElementById("replay");
 
-const winMessage = "Congrats on your win!";
 const LoseMessage = "Boo-hoo, you lose!";
+const blurbs = await loadBlurbs();
+
+async function loadBlurbs() {
+    const fallback = ["Nice!"];
+    try {
+        const response = await fetch(new URL("../blurbs/main.txt", import.meta.url));
+        if (!response.ok) return fallback;
+
+        const text = await response.text();
+        const lines = text.split("\n").map(line => line.trim()).filter(line => line !== "");
+        return lines.length ? lines : fallback;
+    } catch {
+        return fallback;
+    }
+}
+
+function renderText(message = "") {
+    // A previous blurb must never clear a newer message or a loss.
+    clearTimeout(blurbTimeout);
+    blurbTimeout = null;
+    streakDisplay.textContent = `${streak}x Streak`;
+    gameMessage.textContent = message;
+}
 
 function startTimer() {
-    timeRemaining = timerDuration;
+    timeRemaining = puzzleDuration;
     timer.textContent = `Timer: ${timeRemaining}`;
     timerInterval = setInterval(updateTimer, 1000);
 }
@@ -54,8 +82,14 @@ function cleanGameState() {
         button.removeAttribute("aria-disabled");
     }
     keyboard.disabled = false;
-    gameMessage.textContent = "";
     replayButton.hidden = true;
+}
+
+function startNewRun() {
+    streak = 0;
+    renderText();
+    puzzleDuration = timerDuration;
+    createGame();
 }
 
 function createGame() {
@@ -194,7 +228,13 @@ function handleKey(event) {
 
 function checkWinState(wordScore) {
     if (wordScore.every(state => state === "GREEN")) {
-        renderGameStateMessage(winMessage, true);
+        streak++;
+        puzzleDuration = Math.max(minimumDuration, puzzleDuration - timeReduction);
+        createGame();
+
+        const blurb = blurbs[Math.floor(Math.random() * blurbs.length)];
+        renderText(blurb);
+        blurbTimeout = setTimeout(() => renderText(), 3000);
     } else if (currentRow + 1 === rowCount) {
         renderGameStateMessage(LoseMessage, false);
     } else {
@@ -208,11 +248,11 @@ function renderGameStateMessage(message, won) {
     stopTimer();
     board.dataset.result = won ? "win" : "loss";
     keyboard.disabled = true;
-    gameMessage.textContent = message;
+    renderText(message);
     replayButton.hidden = false;
 }
 
 initializeKeyboard();
 document.addEventListener("keydown", handleKey);
-replayButton.addEventListener("click", createGame);
-createGame();
+replayButton.addEventListener("click", startNewRun);
+startNewRun();
